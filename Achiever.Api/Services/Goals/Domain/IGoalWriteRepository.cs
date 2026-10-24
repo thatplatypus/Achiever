@@ -8,9 +8,9 @@ namespace Achiever.Services.Goals.Domain
     {
         Task AddGoalAsync(GoalEntity goal, CancellationToken cancellationToken);
         Task UpdateGoalAsync(GoalEntity goal, CancellationToken cancellationToken);
-        Task DeleteGoalAsync(Guid id, CancellationToken cancellationToken);
+        Task<bool> DeleteGoalAsync(Guid id, CancellationToken cancellationToken);
         Task AddSubTaskAsync(SubTaskEntity subTask, CancellationToken cancellationToken);
         Task UpdateSubTaskAsync(SubTaskEntity subTask, CancellationToken cancellationToken);
-        Task DeleteSubTaskAsync(Guid id, CancellationToken cancellationToken);
+        Task<bool> DeleteSubTaskAsync(Guid id, CancellationToken cancellationToken);
     }
 }

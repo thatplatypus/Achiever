@@ -25,7 +25,10 @@ namespace Achiever.Services.Goals.Endpoints
 
         public async Task<EndpointResult<DeleteGoalResponse>> Handle(DeleteGoalRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken)
         {
-            await repository.DeleteGoalAsync(request.GoalId, cancellationToken);
+            if (!await repository.DeleteGoalAsync(request.GoalId, cancellationToken))
+            {
+                return new EndpointResult<DeleteGoalResponse>(new ValidationError("Goal not found"));
+            }
 
             return new DeleteGoalResponse(true);
         }

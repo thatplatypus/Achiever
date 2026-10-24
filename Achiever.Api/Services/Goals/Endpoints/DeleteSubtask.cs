@@ -24,7 +24,10 @@ namespace Achiever.Api.Services.Goals.Endpoints
 
         public async Task<EndpointResult<DeleteSubtaskResponse>> Handle(DeleteSubtaskRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken)
         {
-            await repository.DeleteSubTaskAsync(request.SubtaskId, cancellationToken);
+            if (!await repository.DeleteSubTaskAsync(request.SubtaskId, cancellationToken))
+            {
+                return new EndpointResult<DeleteSubtaskResponse>(new ValidationError("Subtask not found"));
+            }
 
             return new DeleteSubtaskResponse(true);
         }

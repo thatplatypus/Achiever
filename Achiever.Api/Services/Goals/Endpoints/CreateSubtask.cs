@@ -17,7 +17,7 @@ namespace Achiever.Services.Goals.Endpoints
         }
     }
 
-    public class CreateSubtask(IGoalWriteRepository repository) : IEndpoint<CreateSubtaskRequest, CreateSubtaskResponse>
+    public class CreateSubtask(IGoalReadRepository readRepository, IGoalWriteRepository writeRepository) : IEndpoint<CreateSubtaskRequest, CreateSubtaskResponse>
     {
         public void Map(IEndpointRouteBuilder app) => app
             .MapPost(this)
@@ -26,12 +26,18 @@ namespace Achiever.Services.Goals.Endpoints
 
         public async Task<EndpointResult<CreateSubtaskResponse>> Handle(CreateSubtaskRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken)
         {
+            var goal = await readRepository.GetByIdAsync(request.GoalId, cancellationToken);
+            if (goal == null)
+            {
+                return new EndpointResult<CreateSubtaskResponse>(new ValidationError("Goal not found"));
+            }
+
             var subTask = new SubTaskEntity(request.Subtask)
             {
                 GoalId = request.GoalId
             };
 
-            await repository.AddSubTaskAsync(subTask, cancellationToken);
+            await writeRepository.AddSubTaskAsync(subTask, cancellationToken);
             return new CreateSubtaskResponse(subTask.Id);
         }
     }

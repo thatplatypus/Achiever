@@ -43,6 +43,29 @@ namespace Achiever.Tests.Integration.Goals
         }
 
         [Fact]
+        public async Task UpdateGoal_OtherAccountsGoal_ReturnsNotFound()
+        {
+            // Arrange
+            var owner = await _factory.CreateSignedInClientAsync();
+            var otherAccount = await _factory.CreateSignedInClientAsync();
+            var goalId = await owner.CreateGoalAsync("Owner's Goal");
+
+            var updatedGoal = new Goal()
+            {
+                Id = goalId,
+                Title = "Overwritten",
+            };
+
+            // Act
+            var response = await otherAccount.PutAsJsonAsync($"UpdateGoal", new UpdateGoalRequest(updatedGoal));
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            var ownersGoal = await owner.GetGoalAsync(goalId);
+            ownersGoal.Title.Should().Be("Owner's Goal");
+        }
+
+        [Fact]
         public async Task UpdateGoal_EmptyTitle_ReturnsBadRequest()
         {
             // Arrange

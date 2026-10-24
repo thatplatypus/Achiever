@@ -29,6 +29,23 @@ namespace Achiever.Tests.Integration.Goals
         }
 
         [Fact]
+        public async Task DeleteGoal_OtherAccountsGoal_IsNotDeleted()
+        {
+            // Arrange
+            var owner = await _factory.CreateSignedInClientAsync();
+            var otherAccount = await _factory.CreateSignedInClientAsync();
+            var goalId = await owner.CreateGoalAsync("Owner's Goal");
+
+            // Act
+            var response = await otherAccount.PostAsJsonAsync($"DeleteGoal", new DeleteGoalRequest(goalId));
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            var ownersGoal = await owner.GetGoalAsync(goalId);
+            ownersGoal.Title.Should().Be("Owner's Goal");
+        }
+
+        [Fact]
         public async Task DeleteGoal_EmptyId_ReturnsBadRequest()
         {
             // Arrange

@@ -31,24 +31,32 @@ namespace Achiever.Services.Goals.Domain
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        public async Task DeleteGoalAsync(Guid id, CancellationToken cancellationToken)
+        public async Task<bool> DeleteGoalAsync(Guid id, CancellationToken cancellationToken)
         {
-            var goal = await _context.Goals.FindAsync(new object[] { id }, cancellationToken);
-            if (goal != null)
+            var goal = await _context.Goals
+                .FirstOrDefaultAsync(x => x.Id == id && x.AccountId == _account.AccountId, cancellationToken);
+            if (goal == null)
             {
-                _context.Goals.Remove(goal);
-                await _context.SaveChangesAsync(cancellationToken);
+                return false;
             }
+
+            _context.Goals.Remove(goal);
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
         }
 
-        public async Task DeleteSubTaskAsync(Guid id, CancellationToken cancellationToken)
+        public async Task<bool> DeleteSubTaskAsync(Guid id, CancellationToken cancellationToken)
         {
-            var subTask = await _context.SubTasks.FindAsync(new object[] { id }, cancellationToken);
-            if (subTask != null)
+            var subTask = await _context.SubTasks
+                .FirstOrDefaultAsync(x => x.Id == id && x.Goal!.AccountId == _account.AccountId, cancellationToken);
+            if (subTask == null)
             {
-                _context.SubTasks.Remove(subTask);
-                await _context.SaveChangesAsync(cancellationToken);
+                return false;
             }
+
+            _context.SubTasks.Remove(subTask);
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
         }
 
         public async Task<IEnumerable<GoalEntity>> GetAllAsync(CancellationToken cancellationToken)
