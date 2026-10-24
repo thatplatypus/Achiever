@@ -15,9 +15,9 @@ namespace Achiever.Api.Infrastructure.Endpoints
         public static RouteHandlerBuilder MapGet<TRequest, TResponse>(this IEndpointRouteBuilder app, IEndpoint<TRequest, TResponse> endpoint, string? path = null)
         {
             var endpointPath = GetEndpointPath<TRequest>(path);
-            return app.MapGet(endpointPath, async ([FromBody] TRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken) =>
+            return app.MapGet(endpointPath, async ([FromBody] TRequest request, ClaimsPrincipal claimsPrincipal, HttpContext httpContext, CancellationToken cancellationToken) =>
                 {
-                    return await Handle(request, endpoint, claimsPrincipal, cancellationToken);
+                    return await Handle(request, ForRequest(endpoint, httpContext), claimsPrincipal, cancellationToken);
                 })
                 .AddEndpointFilterPipeline<TRequest>();
         }
@@ -28,7 +28,7 @@ namespace Achiever.Api.Infrastructure.Endpoints
         public static RouteHandlerBuilder MapGetFromQuery<TRequest, TResponse>(this IEndpointRouteBuilder app, IEndpoint<TRequest, TResponse> endpoint, string? path = null)
         {
             var endpointPath = GetEndpointPath<TRequest>(path);
-            return app.MapGet(endpointPath, ([FromQuery] TRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken) => Handle(request, endpoint, claimsPrincipal, cancellationToken))
+            return app.MapGet(endpointPath, ([FromQuery] TRequest request, ClaimsPrincipal claimsPrincipal, HttpContext httpContext, CancellationToken cancellationToken) => Handle(request, ForRequest(endpoint, httpContext), claimsPrincipal, cancellationToken))
                 .AddEndpointFilterPipeline<TRequest>();
         }
 
@@ -38,7 +38,7 @@ namespace Achiever.Api.Infrastructure.Endpoints
         public static RouteHandlerBuilder MapPost<TRequest, TResponse>(this IEndpointRouteBuilder app, IEndpoint<TRequest, TResponse> endpoint, string? path = null)
         {
             var endpointPath = GetEndpointPath<TRequest>(path);
-            return app.MapPost(endpointPath, (TRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken) => Handle(request, endpoint, claimsPrincipal, cancellationToken))
+            return app.MapPost(endpointPath, (TRequest request, ClaimsPrincipal claimsPrincipal, HttpContext httpContext, CancellationToken cancellationToken) => Handle(request, ForRequest(endpoint, httpContext), claimsPrincipal, cancellationToken))
                 .AddEndpointFilterPipeline<TRequest>();
         }
 
@@ -48,7 +48,7 @@ namespace Achiever.Api.Infrastructure.Endpoints
         public static RouteHandlerBuilder MapPut<TRequest, TResponse>(this IEndpointRouteBuilder app, IEndpoint<TRequest, TResponse> endpoint, string? path = null)
         {
             var endpointPath = GetEndpointPath<TRequest>(path);
-            return app.MapPut(endpointPath, (TRequest request, ClaimsPrincipal claimsPrincipal, CancellationToken cancellationToken) => Handle(request, endpoint, claimsPrincipal, cancellationToken))
+            return app.MapPut(endpointPath, (TRequest request, ClaimsPrincipal claimsPrincipal, HttpContext httpContext, CancellationToken cancellationToken) => Handle(request, ForRequest(endpoint, httpContext), claimsPrincipal, cancellationToken))
                 .AddEndpointFilterPipeline<TRequest>();
         }
 
@@ -63,6 +63,12 @@ namespace Achiever.Api.Infrastructure.Endpoints
                     : TypedResults.BadRequest(validationError),
                 _ => TypedResults.Unauthorized()
             );
+        }
+
+        // Endpoints are mapped from a startup instance; each request resolves its own so its dependencies are request-scoped.
+        private static IEndpoint<TRequest, TResponse> ForRequest<TRequest, TResponse>(IEndpoint<TRequest, TResponse> endpoint, HttpContext httpContext)
+        {
+            return (IEndpoint<TRequest, TResponse>)httpContext.RequestServices.GetRequiredService(endpoint.GetType());
         }
 
         private static string GetEndpointPath<TRequest>(string? path)

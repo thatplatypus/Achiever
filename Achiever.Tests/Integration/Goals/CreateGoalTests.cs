@@ -9,18 +9,19 @@ using static Achiever.Shared.Goals.Endpoints.CreateGoalRequestModel;
 using FluentAssertions;
 using Achiever.Infrastructure.Endpoints;
 using Achiever.Api.Infrastructure.Endpoints;
+using System.Net;
 
 namespace Achiever.Tests.Integration.Goals
 {
-    public class CreateGoalTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+    public class CreateGoalTests(AchieverApiFactory factory) : IClassFixture<AchieverApiFactory>
     {
-        private readonly WebApplicationFactory<Program> _factory = factory;
+        private readonly AchieverApiFactory _factory = factory;
 
         [Fact]
         public async Task CreateGoal_Successful_Request()
         {
             // Arrange
-            var client = _factory.CreateClient();
+            var client = await _factory.CreateSignedInClientAsync();
             var goal = new Goal()
             {
                 Title = "Test Goal",
@@ -40,7 +41,7 @@ namespace Achiever.Tests.Integration.Goals
         public async Task CreateGoal_RespondsWith_TitleValidationError()
         {
             // Arrange
-            var client = _factory.CreateClient();
+            var client = await _factory.CreateSignedInClientAsync();
             var goal = new Goal()
             {
             };
@@ -59,7 +60,7 @@ namespace Achiever.Tests.Integration.Goals
         public async Task CreateGoal_RespondsWith_BadRequest()
         {
             // Arrange
-            var client = _factory.CreateClient();
+            var client = await _factory.CreateSignedInClientAsync();
             var invalidGoal = new
             {
                 testProp = "testValue"
@@ -71,6 +72,23 @@ namespace Achiever.Tests.Integration.Goals
             // Assert
             response.IsSuccessStatusCode.Should().BeFalse();
             response.StatusCode.Should().Be(System.Net.HttpStatusCode.BadRequest);
+        }
+
+        [Fact]
+        public async Task CreateGoal_WithoutSignedInUser_ReturnsUnauthorized()
+        {
+            // Arrange
+            var client = _factory.CreateAnonymousClient();
+            var goal = new Goal()
+            {
+                Title = "Test Goal",
+            };
+
+            // Act
+            var response = await client.PostAsJsonAsync("CreateGoal", new CreateGoalRequest(goal));
+
+            // Assert
+            response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
     }
 }

@@ -1,45 +1,59 @@
-﻿using Achiever.Services.Goals.Domain;
+﻿using Achiever.Infrastructure.Database;
+using Achiever.Services.Goals.Domain;
 using Achiever.Services.Goals.Entities;
-using System.Net;
 using static Achiever.Shared.Goals.Endpoints.GetGoalsRequestModel;
 
 namespace Achiever.Tests.Integration.Goals
 {
-    public class GetGoalsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+    public class GetGoalsTests(AchieverApiFactory factory) : IClassFixture<AchieverApiFactory>
     {
-        private readonly WebApplicationFactory<Program> _factory = factory;
+        private readonly AchieverApiFactory _factory = factory;
 
         [Fact]
-        public async Task GetGoals_ReturnsSeededGoals()
+        public async Task GetGoals_ReturnsOnlyTheSignedInAccountsGoals()
         {
             // Arrange
-            var client = _factory.CreateClient();
-            var goal1 = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal 1",
-            };
-            var goal2 = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal 2",
-            };
-            using var scope = _factory.Services.CreateScope();
-            var writeRepository = scope.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
-            await writeRepository.AddGoalAsync(goal1, CancellationToken.None);
-            await writeRepository.AddGoalAsync(goal2, CancellationToken.None);
+            var owner = await _factory.CreateSignedInClientAsync();
+            var otherAccount = await _factory.CreateSignedInClientAsync();
+            var goal1 = await owner.CreateGoalAsync("Test Goal 1");
+            var goal2 = await owner.CreateGoalAsync("Test Goal 2");
+            await otherAccount.CreateGoalAsync("Other Account's Goal");
 
             // Act
-            var response = await client.GetAsync("GetGoals");
+            var response = await owner.GetAsync("GetGoals");
 
             // Assert
             response.EnsureSuccessStatusCode();
             var resp = await response.Content.ReadFromJsonAsync<GetGoalsResponse>();
-            var returnedGoals = resp.Goals;
-            returnedGoals.Should().NotBeNull();
-            returnedGoals.Should().HaveCount(4);
-            returnedGoals.First(x => x.Id == goal1.Id).Title.Should().BeEquivalentTo(goal1.Title);
-            returnedGoals.First(x => x.Id == goal2.Id).Title.Should().BeEquivalentTo(goal2.Title);
+            var returnedGoals = resp!.Goals;
+            returnedGoals.Should().HaveCount(2);
+            returnedGoals.First(x => x.Id == goal1).Title.Should().Be("Test Goal 1");
+            returnedGoals.First(x => x.Id == goal2).Title.Should().Be("Test Goal 2");
+        }
+
+        [Fact]
+        public async Task GetAllAsync_WhenAnotherRequestOverlaps_ReturnsOnlyItsOwnAccountsGoals()
+        {
+            // Arrange
+            var accountA = Guid.NewGuid();
+            var accountB = Guid.NewGuid();
+            using (var seed = _factory.Services.CreateScope())
+            {
+                var writeRepository = seed.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
+                await writeRepository.AddGoalAsync(new GoalEntity { Title = "Account A's Goal", AccountId = accountA }, CancellationToken.None);
+                await writeRepository.AddGoalAsync(new GoalEntity { Title = "Account B's Goal", AccountId = accountB }, CancellationToken.None);
+            }
+
+            using var requestA = _factory.Services.CreateScope();
+            using var requestB = _factory.Services.CreateScope();
+            requestA.ServiceProvider.GetRequiredService<IAccountContext>().AccountId = accountA;
+            requestB.ServiceProvider.GetRequiredService<IAccountContext>().AccountId = accountB;
+
+            // Act
+            var goals = await requestA.ServiceProvider.GetRequiredService<IGoalReadRepository>().GetAllAsync(CancellationToken.None);
+
+            // Assert
+            goals.Should().ContainSingle().Which.Title.Should().Be("Account A's Goal");
         }
     }
 }

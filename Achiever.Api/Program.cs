@@ -26,7 +26,7 @@ builder.Services.AddAuthorizationBuilder();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IGoalReadRepository, GoalService>();
 builder.Services.AddScoped<IGoalWriteRepository, GoalService>();
-builder.Services.AddSingleton<IAccountContext, AccountContext>();
+builder.Services.AddScoped<IAccountContext, AccountContext>();
 
 // add identity and opt-in to endpoints
 builder.Services.AddIdentityCore<AppUser>()

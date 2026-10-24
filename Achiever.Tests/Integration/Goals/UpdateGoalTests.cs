@@ -1,7 +1,5 @@
 ﻿using Xunit;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Achiever.Services.Goals.Domain;
-using Achiever.Services.Goals.Entities;
 using System.Net.Http.Json;
 using Achiever.Shared.Goals.Endpoints;
 using Achiever.Shared.Goals.ViewModels;
@@ -13,36 +11,26 @@ using System.Net;
 
 namespace Achiever.Tests.Integration.Goals
 {
-    public class UpdateGoalTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+    public class UpdateGoalTests(AchieverApiFactory factory) : IClassFixture<AchieverApiFactory>
     {
-        private readonly WebApplicationFactory<Program> _factory = factory;
+        private readonly AchieverApiFactory _factory = factory;
 
         [Fact]
         public async Task UpdateGoal_Successful_Request()
         {
             // Arrange
-            var client = _factory.CreateClient();
-            var goal = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal",
-            };
-            using var scope = _factory.Services.CreateScope();
-            var writeRepository = scope.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
-            await writeRepository.AddGoalAsync(goal, CancellationToken.None);
+            var client = await _factory.CreateSignedInClientAsync();
+            var goalId = await client.CreateGoalAsync("Test Goal");
 
             var updatedGoal = new Goal()
             {
-                Id = goal.Id,
+                Id = goalId,
                 Title = "Updated Test Goal",
             };
 
             // Act
             var response = await client.PutAsJsonAsync($"UpdateGoal", new UpdateGoalRequest(updatedGoal));
-            
-            var newScope = _factory.Services.CreateScope();
-            var readRepository = newScope.ServiceProvider.GetRequiredService<IGoalReadRepository>();
-            var repoGoal = await readRepository.GetByIdAsync(goal.Id, CancellationToken.None);
+            var repoGoal = await client.GetGoalAsync(goalId);
 
             // Assert
             response.EnsureSuccessStatusCode();
@@ -58,19 +46,12 @@ namespace Achiever.Tests.Integration.Goals
         public async Task UpdateGoal_EmptyTitle_ReturnsBadRequest()
         {
             // Arrange
-            var client = _factory.CreateClient();
-            var goal = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal",
-            };
-            using var scope = _factory.Services.CreateScope();
-            var writeRepository = scope.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
-            await writeRepository.AddGoalAsync(goal, CancellationToken.None);
+            var client = await _factory.CreateSignedInClientAsync();
+            var goalId = await client.CreateGoalAsync("Test Goal");
 
             var updatedGoal = new Goal()
             {
-                Id = goal.Id,
+                Id = goalId,
                 Title = "",
             };
 
@@ -85,19 +66,12 @@ namespace Achiever.Tests.Integration.Goals
         public async Task UpdateGoal_EmptySubTaskTitle_ReturnsBadRequest()
         {
             // Arrange
-            var client = _factory.CreateClient();
-            var goal = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal",
-            };
-            using var scope = _factory.Services.CreateScope();
-            var writeRepository = scope.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
-            await writeRepository.AddGoalAsync(goal, CancellationToken.None);
+            var client = await _factory.CreateSignedInClientAsync();
+            var goalId = await client.CreateGoalAsync("Test Goal");
 
             var updatedGoal = new Goal()
             {
-                Id = goal.Id,
+                Id = goalId,
                 Title = "Updated Goal",
                 SubTasks = new List<SubTask> { new SubTask { Title = "" } }
             };
@@ -113,15 +87,8 @@ namespace Achiever.Tests.Integration.Goals
         public async Task UpdateGoal_EmptyId_ReturnsBadRequest()
         {
             // Arrange
-            var client = _factory.CreateClient();
-            var goal = new GoalEntity()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Test Goal",
-            };
-            using var scope = _factory.Services.CreateScope();
-            var writeRepository = scope.ServiceProvider.GetRequiredService<IGoalWriteRepository>();
-            await writeRepository.AddGoalAsync(goal, CancellationToken.None);
+            var client = await _factory.CreateSignedInClientAsync();
+            var goalId = await client.CreateGoalAsync("Test Goal");
 
             var updatedGoal = new Goal()
             {

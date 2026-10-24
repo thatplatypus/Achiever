@@ -27,6 +27,7 @@
             foreach (var type in endpointTypes)
             {
                 services.AddScoped(typeof(IEndpoint), type);
+                services.AddScoped(type);
             }
 
             return services;

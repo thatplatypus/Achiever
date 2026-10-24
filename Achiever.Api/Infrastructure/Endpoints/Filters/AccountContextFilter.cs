@@ -10,14 +10,16 @@ namespace Achiever.Infrastructure.Endpoints.Filters
         public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
         {
             var user = await userManager.GetUserAsync(context.HttpContext.User);
+            string currentTime = DateTime.Now.ToString("HH:mm:ss");
 
-            if(user != null)
+            if (user == null)
             {
-                accountContext.AccountId = user.AccountId;
-
-                string currentTime = DateTime.Now.ToString("HH:mm:ss");
-                logger.LogInformation("[{Time}] {Request} account context set to {Id}", currentTime, typeof(TRequest).Name, accountContext.AccountId);
+                logger.LogWarning("[{Time}] {Request} rejected, no signed-in user", currentTime, typeof(TRequest).Name);
+                return TypedResults.Unauthorized();
             }
+
+            accountContext.AccountId = user.AccountId;
+            logger.LogInformation("[{Time}] {Request} account context set to {Id}", currentTime, typeof(TRequest).Name, accountContext.AccountId);
 
             return await next(context);
         }
